@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminTabs from "../components/AdminTabs";
 import { authClient, useSession } from "../lib/auth-client";
 
 interface Usuario {
@@ -36,6 +37,7 @@ export default function AdminUsuarios() {
 
   return (
     <>
+      <AdminTabs />
       <div className="page-head">
         <div>
           <h1>Usuarios</h1>
