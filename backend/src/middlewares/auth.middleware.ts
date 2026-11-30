@@ -23,6 +23,16 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   next();
 }
 
+/** Carga la sesión si existe, pero no bloquea (para rutas públicas que muestran más datos al admin). */
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const data = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  if (data) {
+    req.user = data.user;
+    req.session = data.session;
+  }
+  next();
+}
+
 /** 403 si el usuario logueado no tiene alguno de los roles pedidos. Usar después de authMiddleware. */
 export function requireRole(...roles: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -33,3 +43,5 @@ export function requireRole(...roles: string[]) {
     next();
   };
 }
+
+export const isAdmin = (req: Request) => req.user?.role === "admin";

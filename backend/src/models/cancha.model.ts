@@ -5,20 +5,19 @@ export const PAREDES = ["blindex", "muro"] as const;
 
 const canchaSchema = new Schema(
   {
-    nombre: { type: String, required: true, trim: true },          // texto
-    club: { type: String, required: true, trim: true },            // texto
-    direccion: { type: String, required: true, trim: true },       // texto
-    precioPorHora: { type: Number, required: true, min: 0 },       // número
-    techada: { type: Boolean, default: false },                    // booleano
+    nombre: { type: String, required: true, trim: true },                         // texto
+    club: { type: Schema.Types.ObjectId, ref: "Club", required: true, index: true }, // relación con Club
+    precioPorHora: { type: Number, required: true, min: 0 },                       // número
+    techada: { type: Boolean, default: false },                                    // booleano
     superficie: { type: String, enum: SUPERFICIES, required: true },
     paredes: { type: String, enum: PAREDES, required: true },
-    fechaInauguracion: { type: Date, required: true },             // fecha
-    creadoPor: { type: String },                                   // id del admin que la cargó
+    fechaInauguracion: { type: Date, required: true },                             // fecha
+    imagenUrl: { type: String, default: null },                                    // URL en Cloudflare R2
+    activo: { type: Boolean, default: true, index: true },                         // baja lógica
+    creadoPor: { type: String },
   },
   { timestamps: true, versionKey: false },
 );
-
-canchaSchema.index({ nombre: "text", club: "text", direccion: "text" });
 
 export type Cancha = InferSchemaType<typeof canchaSchema>;
 export const CanchaModel = model("Cancha", canchaSchema, "canchas");

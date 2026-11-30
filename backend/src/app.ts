@@ -4,6 +4,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
 import { env } from "./lib/env.js";
 import canchasRoutes from "./routes/canchas.routes.js";
+import clubesRoutes from "./routes/clubes.routes.js";
 import meRoutes from "./routes/me.routes.js";
 import { errorHandler, notFound } from "./middlewares/error.js";
 
@@ -17,13 +18,14 @@ app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 // Better Auth va ANTES de express.json() (lee el body por su cuenta)
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
 app.use("/api/canchas", canchasRoutes);
+app.use("/api/clubes", clubesRoutes);
 app.use("/api/me", meRoutes);
 
 app.use(notFound);

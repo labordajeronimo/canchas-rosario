@@ -1,12 +1,17 @@
 import { Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Toasts from "./components/Toasts";
 import Home from "./pages/Home";
 import CanchaDetail from "./pages/CanchaDetail";
+import Clubes from "./pages/Clubes";
+import ClubDetail from "./pages/ClubDetail";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminCanchas from "./pages/AdminCanchas";
 import AdminCanchaForm from "./pages/AdminCanchaForm";
+import AdminClubes from "./pages/AdminClubes";
+import AdminClubForm from "./pages/AdminClubForm";
 import AdminUsuarios from "./pages/AdminUsuarios";
 import SinPermisos from "./pages/SinPermisos";
 import NotFound from "./pages/NotFound";
@@ -17,16 +22,23 @@ export default function App() {
       <Navbar />
       <main className="container">
         <Routes>
+          {/* Públicas */}
           <Route path="/" element={<Home />} />
           <Route path="/canchas/:id" element={<CanchaDetail />} />
+          <Route path="/clubes" element={<Clubes />} />
+          <Route path="/clubes/:id" element={<ClubDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/sin-permisos" element={<SinPermisos />} />
 
+          {/* Privadas: solo admin (sin sesión → /login, rol user → /sin-permisos) */}
           <Route element={<ProtectedRoute role="admin" />}>
             <Route path="/admin" element={<AdminCanchas />} />
             <Route path="/admin/canchas/nueva" element={<AdminCanchaForm />} />
             <Route path="/admin/canchas/:id/editar" element={<AdminCanchaForm />} />
+            <Route path="/admin/clubes" element={<AdminClubes />} />
+            <Route path="/admin/clubes/nuevo" element={<AdminClubForm />} />
+            <Route path="/admin/clubes/:id/editar" element={<AdminClubForm />} />
             <Route path="/admin/usuarios" element={<AdminUsuarios />} />
           </Route>
 
@@ -34,6 +46,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="footer"><div className="container">Canchas Rosario. Proyecto full stack con Express, React y Better Auth.</div></footer>
+      <Toasts />
     </>
   );
 }

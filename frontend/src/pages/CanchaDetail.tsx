@@ -1,45 +1,43 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Court from "../components/Court";
-import { ApiError, canchasApi, formatFecha, formatPrecio } from "../lib/api";
+import { useGetCanchaQuery } from "../store/api";
 import { useSession } from "../lib/auth-client";
-import { PAREDES_LABEL, SUPERFICIE_LABEL, type Cancha } from "../lib/types";
+import { formatFecha, formatPrecio, mensajeError, statusError } from "../lib/format";
+import { PAREDES_LABEL, SUPERFICIE_LABEL } from "../lib/types";
 
 export default function CanchaDetail() {
   const { id } = useParams();
   const { data: session } = useSession();
-  const [cancha, setCancha] = useState<Cancha | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    canchasApi
-      .get(id!)
-      .then(setCancha)
-      .catch((e) => setError(e instanceof ApiError && e.status === 404 ? "Esta cancha no existe o fue eliminada." : e.message));
-  }, [id]);
+  const { data: cancha, error, isLoading } = useGetCanchaQuery(id!);
 
   if (error)
     return (
       <div className="empty">
-        <p>{error}</p>
+        <p>{statusError(error) === 404 ? "Esta cancha no existe o fue dada de baja." : mensajeError(error)}</p>
         <Link to="/" className="btn btn-quiet">Ver todas las canchas</Link>
       </div>
     );
-  if (!cancha) return <p className="loader">Cargando…</p>;
+  if (isLoading || !cancha) return <p className="loader">Cargando…</p>;
 
   return (
     <article className="detail">
       <Link to="/" className="back">Volver al listado</Link>
+      {!cancha.activo && <p className="alert">Esta cancha está dada de baja: no se muestra en la vista pública.</p>}
       <header className="detail-head">
         <div>
           <h1>{cancha.nombre}</h1>
-          <p className="detail-club">{cancha.club}, {cancha.direccion}</p>
+          <p className="detail-club">
+            {cancha.club ? <Link to={`/clubes/${cancha.club._id}`}>{cancha.club.nombre}</Link> : "Club sin datos"}
+            {cancha.club && `, ${cancha.club.direccion}`}
+          </p>
         </div>
         <p className="detail-price">
           <strong>{formatPrecio(cancha.precioPorHora)}</strong>
           <span>por hora</span>
         </p>
       </header>
+
+      {cancha.imagenUrl && <img className="detail-photo" src={cancha.imagenUrl} alt={`Foto de ${cancha.nombre}`} />}
 
       <div className="detail-plan">
         <Court horizontal superficie={cancha.superficie} paredes={cancha.paredes} techada={cancha.techada} className="detail-court" />

@@ -1,9 +1,12 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Link } from "react-router-dom";
 import { canchaFormSchema, type CanchaFormValues } from "../schemas/cancha";
 import { PAREDES, PAREDES_LABEL, SUPERFICIES, SUPERFICIE_LABEL } from "../lib/types";
-import { ApiError } from "../lib/api";
+import { detallesError, mensajeError } from "../lib/format";
+import { useGetClubesQuery } from "../store/api";
+import Field from "./Field";
 
 interface Props {
   defaultValues?: Partial<CanchaFormValues>;
@@ -14,15 +17,16 @@ interface Props {
 const EMPTY: CanchaFormValues = {
   nombre: "",
   club: "",
-  direccion: "",
   precioPorHora: NaN,
   techada: false,
   superficie: "cesped-sintetico",
   paredes: "blindex",
   fechaInauguracion: "",
+  imagenUrl: null,
 };
 
 export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Props) {
+  const { data: clubes, isLoading: cargandoClubes } = useGetClubesQuery({ limit: 50, estado: "activos", orden: "nombre" });
   const {
     register,
     handleSubmit,
@@ -42,14 +46,17 @@ export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Pro
     try {
       await onSubmit(values);
     } catch (err) {
-      if (err instanceof ApiError && err.detalles.length) {
+      const detalles = detallesError(err as never);
+      if (detalles.length) {
         // Errores 400 del backend (Zod) → se muestran en cada campo
-        err.detalles.forEach((d) => setError(d.campo as keyof CanchaFormValues, { message: d.mensaje }));
+        detalles.forEach((d) => setError(d.campo as keyof CanchaFormValues, { message: d.mensaje }));
       } else {
-        setError("root", { message: err instanceof Error ? err.message : "No se pudo guardar" });
+        setError("root", { message: mensajeError(err as never, "No se pudo guardar") });
       }
     }
   }
+
+  const sinClubes = !cargandoClubes && (clubes?.data.length ?? 0) === 0;
 
   return (
     <form className="form form-panel" onSubmit={handleSubmit(submit)} noValidate>
@@ -58,13 +65,15 @@ export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Pro
           <input {...register("nombre")} placeholder="Cancha 1" />
         </Field>
         <Field label="Club" error={errors.club?.message}>
-          <input {...register("club")} placeholder="Pádel Oroño" />
+          <select {...register("club")} disabled={cargandoClubes}>
+            <option value="">{cargandoClubes ? "Cargando clubes…" : "Elegí un club"}</option>
+            {clubes?.data.map((c) => <option key={c._id} value={c._id}>{c.nombre}</option>)}
+          </select>
         </Field>
       </div>
-
-      <Field label="Dirección" error={errors.direccion?.message}>
-        <input {...register("direccion")} placeholder="Bv. Oroño 1500, Rosario" />
-      </Field>
+      {sinClubes && (
+        <p className="hint">Todavía no hay clubes activos. <Link to="/admin/clubes/nuevo">Cargá un club</Link> antes de crear canchas.</p>
+      )}
 
       <div className="grid-2">
         <Field label="Precio por hora (ARS)" error={errors.precioPorHora?.message}>
@@ -92,21 +101,12 @@ export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Pro
         <input type="checkbox" {...register("techada")} /> Cancha techada
       </label>
 
+
       {errors.root && <p className="alert">{errors.root.message}</p>}
 
       <button className="btn btn-primary" disabled={isSubmitting}>
         {isSubmitting ? "Guardando…" : submitLabel}
       </button>
     </form>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className={`field ${error ? "has-error" : ""}`}>
-      <span>{label}</span>
-      {children}
-      {error && <small className="error">{error}</small>}
-    </label>
   );
 }
