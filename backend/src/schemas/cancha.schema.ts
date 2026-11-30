@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { PAREDES, SUPERFICIES } from "../models/cancha.model.js";
+import { imagenUrl, objectId, paginacion } from "./common.js";
+
+const unAnio = 365 * 24 * 60 * 60 * 1000;
 
 export const createCanchaSchema = z
   .object({
     nombre: z.string({ error: "El nombre es obligatorio" }).trim().min(3, "El nombre debe tener al menos 3 caracteres").max(80),
-    club: z.string({ error: "El club es obligatorio" }).trim().min(2, "El club debe tener al menos 2 caracteres").max(80),
-    direccion: z.string({ error: "La dirección es obligatoria" }).trim().min(5, "La dirección debe tener al menos 5 caracteres").max(120),
+    club: objectId("El club"),
     precioPorHora: z.coerce
       .number({ error: "El precio debe ser un número" })
       .positive("El precio debe ser mayor a 0")
@@ -15,20 +17,22 @@ export const createCanchaSchema = z
     paredes: z.enum(PAREDES, { error: `Las paredes deben ser: ${PAREDES.join(", ")}` }),
     fechaInauguracion: z.coerce
       .date({ error: "La fecha de inauguración no es válida" })
-      .max(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), "La fecha no puede ser más de un año en el futuro"),
+      .refine((d) => d.getTime() < Date.now() + unAnio, "La fecha no puede ser más de un año en el futuro"),
+    imagenUrl,
   })
   .strict();
 
-// PATCH/PUT: todos los campos opcionales, pero al menos uno
+// PATCH/PUT: campos opcionales (al menos uno). `activo` permite reactivar una baja lógica.
 export const updateCanchaSchema = createCanchaSchema
   .partial()
+  .extend({ activo: z.boolean({ error: "activo debe ser true o false" }).optional() })
   .refine((data) => Object.keys(data).length > 0, { message: "Enviá al menos un campo para actualizar" });
 
-export const listQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(6),
-  q: z.string().trim().optional(),
+export const listCanchasQuerySchema = z.object({
+  ...paginacion,
+  club: z.string().optional(),
   techada: z.enum(["true", "false"]).optional(),
   superficie: z.enum(SUPERFICIES).optional(),
+  precioMax: z.coerce.number().positive().optional(),
   orden: z.enum(["recientes", "precio-asc", "precio-desc"]).default("recientes"),
 });
