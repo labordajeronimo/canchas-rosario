@@ -1,14 +1,20 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
+import { useAppDispatch } from "../store";
+import { api } from "../store/api";
 
 export default function Navbar() {
   const { data: session, isPending } = useSession();
   const navigate = useNavigate();
-  const isAdmin = session?.user.role === "admin";
+  const dispatch = useAppDispatch();
+  const role = session?.user.role ?? "user";
+  const isAdmin = role === "admin";
 
   async function handleLogout() {
     await signOut();
-    navigate("/");
+    // Limpia el estado global de la sesión anterior
+    dispatch(api.util.resetApiState());
+    navigate("/", { replace: true });
   }
 
   return (
@@ -20,15 +26,15 @@ export default function Navbar() {
         </Link>
         <nav className="nav-links" aria-label="Principal">
           <NavLink to="/" end>Canchas</NavLink>
-          {isAdmin && <NavLink to="/admin" end>Administrar</NavLink>}
-          {isAdmin && <NavLink to="/admin/usuarios">Usuarios</NavLink>}
+          <NavLink to="/clubes">Clubes</NavLink>
+          {isAdmin && <NavLink to="/admin">Administrar</NavLink>}
         </nav>
         <div className="nav-user">
           {isPending ? null : session ? (
             <>
               <span className="user-chip" title={session.user.email}>
                 {session.user.name || session.user.email}
-                {isAdmin && <span className="role">admin</span>}
+                <span className={`role role-${role}`}>{role}</span>
               </span>
               <button className="btn btn-quiet" onClick={handleLogout}>Cerrar sesión</button>
             </>
