@@ -189,7 +189,7 @@ npm run dev               # http://localhost:5173 (Vite redirige /api al backend
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Cliente OAuth de Google. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2. Sin ellas, la subida de imágenes responde 503 |
 | `GEMINI_API_KEY` | no | Key de Google AI Studio. Sin ella, el asistente responde 503 |
-| `GEMINI_MODEL` | no | Modelo de Gemini (por defecto `gemini-3.8-flash`) |
+| `GEMINI_MODEL` | no | Modelo de Gemini (por defecto `gemini-3.5-flash-lite`, que en el plan gratuito permite 500 consultas por día) |
 | `DNS_SERVERS` | no | DNS para resolver `mongodb+srv` (por defecto `8.8.8.8,1.1.1.1`; `system` usa el del sistema) |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | para el seed | Usuarios de prueba |
 
