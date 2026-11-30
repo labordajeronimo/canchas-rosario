@@ -8,9 +8,9 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 
 | | URL |
 |---|---|
-| Frontend | https://`<frontend>`.onrender.com |
-| Backend (API) | https://`<backend>`.onrender.com/api |
-| Documentación de la API (Swagger 2.0) | https://`<frontend>`.onrender.com/api/docs |
+| Frontend | https://canchas-rosario.onrender.com |
+| Backend (API) | https://canchas-rosario-api.onrender.com/api |
+| Documentación de la API (Swagger 2.0) | https://canchas-rosario.onrender.com/api/docs |
 
 > El backend usa el plan gratuito de Render: si estuvo inactivo, la primera carga puede tardar unos 50 segundos.
 
@@ -18,8 +18,8 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 
 | Rol | Email | Contraseña |
 |---|---|---|
-| admin | admin@canchas.com | `<completar>` |
-| user | user@canchas.com | `<completar>` |
+| admin | admin@canchas.com | `Admin1234` |
+| user | user@canchas.com | `User12345` |
 
 ## Integrantes
 
@@ -207,7 +207,7 @@ npm run dev               # http://localhost:5173 (Vite redirige /api al backend
 
 | Source | Destination | Action |
 |---|---|---|
-| `/api/*` | `https://<backend>.onrender.com/api/*` | Rewrite |
+| `/api/*` | `https://canchas-rosario-api.onrender.com/api/*` | Rewrite |
 | `/*` | `/index.html` | Rewrite |
 
 El frontend nunca llama al backend por su URL: todo pasa por `/api` en el mismo dominio, así las cookies de sesión son *first-party* y no hace falta configurar CORS con cookies cruzadas. Las URLs de callback de GitHub y Google usan el dominio del frontend.
