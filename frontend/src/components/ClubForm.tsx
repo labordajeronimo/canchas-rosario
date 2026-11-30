@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { clubFormSchema, type ClubFormValues } from "../schemas/club";
 import { detallesError, mensajeError, statusError } from "../lib/format";
 import Field from "./Field";
+import ImageUpload from "./ImageUpload";
 
 interface Props {
   defaultValues?: Partial<ClubFormValues>;
@@ -27,6 +28,7 @@ export default function ClubForm({ defaultValues, submitLabel, onSubmit }: Props
     handleSubmit,
     reset,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<ClubFormValues>({
     resolver: zodResolver(clubFormSchema),
@@ -73,6 +75,11 @@ export default function ClubForm({ defaultValues, submitLabel, onSubmit }: Props
         <label className="check"><input type="checkbox" {...register("vestuarios")} /> Tiene vestuarios</label>
       </div>
 
+      <Controller
+        name="imagenUrl"
+        control={control}
+        render={({ field }) => <ImageUpload value={field.value} onChange={field.onChange} carpeta="clubes" />}
+      />
 
       {errors.root && <p className="alert">{errors.root.message}</p>}
 

@@ -88,6 +88,15 @@ export const api = createApi({
       invalidatesTags: (_r, _e, { id }) => [{ type: "Club", id }, { type: "Club", id: "LIST" }, { type: "Cancha", id: "LIST" }],
     }),
 
+    // ---------- Imágenes (Cloudflare R2) ----------
+    subirImagen: build.mutation<{ url: string }, { archivo: File; carpeta: "canchas" | "clubes" }>({
+      query: ({ archivo, carpeta }) => {
+        const form = new FormData();
+        form.append("imagen", archivo);
+        form.append("carpeta", carpeta);
+        return { url: "/uploads", method: "POST", body: form };
+      },
+    }),
 
   }),
 });
@@ -103,4 +112,5 @@ export const {
   useCreateClubMutation,
   useUpdateClubMutation,
   useDeleteClubMutation,
+  useSubirImagenMutation,
 } = api;
