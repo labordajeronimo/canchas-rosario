@@ -164,11 +164,11 @@ td select { min-height: 34px; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 760px) {
-  .navbar-inner { gap: .75rem; justify-content: space-between; }
+  .navbar-inner { gap: .25rem .75rem; justify-content: space-between; flex-wrap: wrap; padding-block: .5rem; }
+  .nav-links { display: flex; order: 3; width: 100%; gap: 1.25rem; overflow-x: auto; }
   .brand { font-size: 1.2rem; }
   .nav-user { gap: .4rem; }
   .nav-user .btn { min-height: 36px; padding: 0 .7rem; font-size: .88rem; }
-  .nav-links { display: none; }
   .user-chip { display: none; }
   .hero { min-height: 0; }
   .hero-court { opacity: .3; right: -30%; max-width: none; height: 100%; }
