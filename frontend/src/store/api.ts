@@ -98,6 +98,14 @@ export const api = createApi({
       },
     }),
 
+    // ---------- Agente LLM ----------
+    preguntarAgente: build.mutation<{ respuesta: string; herramientasUsadas: string[] }, MensajeChat[]>({
+      query: (mensajes) => ({
+        url: "/agente",
+        method: "POST",
+        body: { mensajes: mensajes.map(({ rol, contenido }) => ({ rol, contenido })) },
+      }),
+    }),
   }),
 });
 
@@ -113,4 +121,5 @@ export const {
   useUpdateClubMutation,
   useDeleteClubMutation,
   useSubirImagenMutation,
+  usePreguntarAgenteMutation,
 } = api;

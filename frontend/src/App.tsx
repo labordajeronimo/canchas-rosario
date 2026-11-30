@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Toasts from "./components/Toasts";
+import ChatWidget from "./components/ChatWidget";
 import Home from "./pages/Home";
 import CanchaDetail from "./pages/CanchaDetail";
 import Clubes from "./pages/Clubes";
@@ -46,6 +47,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="footer"><div className="container">Canchas Rosario. Proyecto full stack con Express, React y Better Auth.</div></footer>
+      <ChatWidget />
       <Toasts />
     </>
   );
