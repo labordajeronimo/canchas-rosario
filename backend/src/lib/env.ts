@@ -25,5 +25,5 @@ export const env = {
   R2_PUBLIC_URL: (process.env.R2_PUBLIC_URL ?? "").replace(/\/$/, ""),
   // Agente LLM con Google Gemini (opcional: sin key el agente responde 503)
   GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
-  GEMINI_MODEL: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+  GEMINI_MODEL: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
 };
