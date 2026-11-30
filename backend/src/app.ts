@@ -5,6 +5,7 @@ import { auth } from "./lib/auth.js";
 import { env } from "./lib/env.js";
 import canchasRoutes from "./routes/canchas.routes.js";
 import clubesRoutes from "./routes/clubes.routes.js";
+import uploadsRoutes from "./routes/uploads.routes.js";
 import meRoutes from "./routes/me.routes.js";
 import { errorHandler, notFound } from "./middlewares/error.js";
 
@@ -26,6 +27,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/canchas", canchasRoutes);
 app.use("/api/clubes", clubesRoutes);
+app.use("/api/uploads", uploadsRoutes);
 app.use("/api/me", meRoutes);
 
 app.use(notFound);
