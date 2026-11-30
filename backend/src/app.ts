@@ -1,8 +1,10 @@
 import express from "express";
 import cors from "cors";
+import swaggerUi from "swagger-ui-express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
 import { env } from "./lib/env.js";
+import { swaggerSpec } from "./docs/swagger.js";
 import canchasRoutes from "./routes/canchas.routes.js";
 import clubesRoutes from "./routes/clubes.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
@@ -25,6 +27,12 @@ app.use(express.json({ limit: "100kb" }));
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
+
+// Documentación Swagger 2.0
+app.get("/api/docs.json", (_req, res) => {
+  res.json(swaggerSpec);
+});
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: "Canchas Rosario API" }));
 
 app.use("/api/canchas", canchasRoutes);
 app.use("/api/clubes", clubesRoutes);
