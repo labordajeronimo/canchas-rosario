@@ -272,6 +272,14 @@ td .badge:first-child { margin-left: 0; }
 .sessions { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .sessions li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: .65rem .9rem; }
 
+/* Subida de imágenes */
+.upload { display: flex; flex-direction: column; gap: .4rem; }
+.upload-label { font-weight: 500; font-size: .95rem; }
+.upload-drop { min-height: 96px; border: 2px dashed var(--rule); border-radius: 12px; background: #f8fafc; color: var(--ink-2); font: 500 .95rem var(--body); cursor: pointer; }
+.upload-drop:hover:not(:disabled) { border-color: var(--court); color: var(--court); }
+.upload-preview { display: flex; gap: 1rem; align-items: center; }
+.upload-preview img { width: 160px; height: 100px; object-fit: cover; border-radius: 10px; }
+.upload-actions { display: flex; flex-direction: column; gap: .4rem; }
 
 /* Modal */
 .modal { border: 0; padding: 0; border-radius: 18px; width: min(460px, calc(100% - 2rem)); box-shadow: 0 24px 60px rgba(5, 20, 45, .3); color: var(--ink); }

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { canchaFormSchema, type CanchaFormValues } from "../schemas/cancha";
@@ -7,6 +7,7 @@ import { PAREDES, PAREDES_LABEL, SUPERFICIES, SUPERFICIE_LABEL } from "../lib/ty
 import { detallesError, mensajeError } from "../lib/format";
 import { useGetClubesQuery } from "../store/api";
 import Field from "./Field";
+import ImageUpload from "./ImageUpload";
 
 interface Props {
   defaultValues?: Partial<CanchaFormValues>;
@@ -32,6 +33,7 @@ export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Pro
     handleSubmit,
     reset,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<CanchaFormValues>({
     resolver: zodResolver(canchaFormSchema),
@@ -101,6 +103,11 @@ export default function CanchaForm({ defaultValues, submitLabel, onSubmit }: Pro
         <input type="checkbox" {...register("techada")} /> Cancha techada
       </label>
 
+      <Controller
+        name="imagenUrl"
+        control={control}
+        render={({ field }) => <ImageUpload value={field.value} onChange={field.onChange} carpeta="canchas" />}
+      />
 
       {errors.root && <p className="alert">{errors.root.message}</p>}
 
