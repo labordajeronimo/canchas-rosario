@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
 import { useAppDispatch } from "../store";
+import { reiniciarChat, cerrarChat } from "../store/chatSlice";
 import { api } from "../store/api";
 
 export default function Navbar() {
@@ -13,6 +14,8 @@ export default function Navbar() {
   async function handleLogout() {
     await signOut();
     // Limpia el estado global de la sesión anterior
+    dispatch(reiniciarChat());
+    dispatch(cerrarChat());
     dispatch(api.util.resetApiState());
     navigate("/", { replace: true });
   }
