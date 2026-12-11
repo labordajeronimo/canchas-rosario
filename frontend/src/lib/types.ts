@@ -80,6 +80,40 @@ export interface ClubInput {
   imagenUrl?: string | null;
 }
 
+export const DURACIONES = [60, 90, 120] as const;
+
+export interface CanchaResumen {
+  _id: string;
+  nombre: string;
+  club: { _id: string; nombre: string } | null;
+  activo: boolean;
+}
+
+/** Un turno. Los datos personales (nombreJugador, telefono, pagado) solo llegan si quien pide es admin. */
+export interface Turno {
+  _id: string;
+  cancha: CanchaResumen | null;
+  fecha: string;
+  horaInicio: string;
+  duracionMinutos: number;
+  nombreJugador?: string;
+  telefono?: string;
+  pagado?: boolean;
+  activo?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TurnoInput {
+  cancha: string;
+  fecha: string;
+  horaInicio: string;
+  duracionMinutos: number;
+  nombreJugador: string;
+  telefono: string;
+  pagado: boolean;
+}
+
 export interface MensajeChat {
   rol: "user" | "assistant";
   contenido: string;

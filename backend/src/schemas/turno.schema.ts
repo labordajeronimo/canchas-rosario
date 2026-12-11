@@ -79,6 +79,7 @@ export const listTurnosQuerySchema = z.object({
   ...paginacion,
   cancha: z.string().refine((v) => isValidObjectId(v), "La cancha no es un id válido").optional(),
   fecha: dia.optional(),
+  desde: dia.optional(), // turnos de ese día en adelante (por ejemplo, los próximos de una cancha)
   pagado: z.enum(["true", "false"]).optional(), // solo lo respeta el backend si quien pide es admin
   orden: z.enum(["proximos", "recientes"]).default("proximos"),
 });

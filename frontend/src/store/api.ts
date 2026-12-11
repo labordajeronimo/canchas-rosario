@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import type { Cancha, CanchaInput, Club, ClubInput, Estado, MensajeChat, Paginado } from "../lib/types";
+import type { Cancha, CanchaInput, Club, ClubInput, Estado, MensajeChat, Paginado, Turno, TurnoInput } from "../lib/types";
 
 export interface ListCanchasParams {
   page?: number;
@@ -22,6 +22,18 @@ export interface ListClubesParams {
   estado?: Estado;
 }
 
+export interface ListTurnosParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  cancha?: string;
+  fecha?: string;
+  desde?: string;
+  pagado?: "true" | "false" | "";
+  orden?: "proximos" | "recientes";
+  estado?: Estado;
+}
+
 /** Quita parámetros vacíos para no mandar ?q=&techada= al backend. */
 function limpiar<T extends object>(params: T) {
   return Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== "")) as Partial<T>;
@@ -35,7 +47,7 @@ function limpiar<T extends object>(params: T) {
 export const api = createApi({
   reducerPath: "api",
   baseQuery: fetchBaseQuery({ baseUrl: "/api", credentials: "include" }),
-  tagTypes: ["Cancha", "Club"],
+  tagTypes: ["Cancha", "Club", "Turno"],
   endpoints: (build) => ({
     // ---------- Canchas ----------
     getCanchas: build.query<Paginado<Cancha>, ListCanchasParams>({
@@ -53,13 +65,14 @@ export const api = createApi({
       query: (body) => ({ url: "/canchas", method: "POST", body }),
       invalidatesTags: [{ type: "Cancha", id: "LIST" }, { type: "Club", id: "LIST" }],
     }),
+    // Los turnos muestran el nombre de la cancha y se ocultan si se da de baja: también se refrescan
     updateCancha: build.mutation<Cancha, { id: string; body: Partial<CanchaInput> & { activo?: boolean } }>({
       query: ({ id, body }) => ({ url: `/canchas/${id}`, method: "PATCH", body }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: "Cancha", id }, { type: "Cancha", id: "LIST" }, { type: "Club", id: "LIST" }],
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Cancha", id }, { type: "Cancha", id: "LIST" }, { type: "Club", id: "LIST" }, { type: "Turno", id: "LIST" }],
     }),
     deleteCancha: build.mutation<unknown, { id: string; permanente?: boolean }>({
       query: ({ id, permanente }) => ({ url: `/canchas/${id}`, method: "DELETE", params: permanente ? { permanente: true } : undefined }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: "Cancha", id }, { type: "Cancha", id: "LIST" }, { type: "Club", id: "LIST" }],
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Cancha", id }, { type: "Cancha", id: "LIST" }, { type: "Club", id: "LIST" }, { type: "Turno", id: "LIST" }],
     }),
 
     // ---------- Clubes ----------
@@ -86,6 +99,31 @@ export const api = createApi({
     deleteClub: build.mutation<unknown, { id: string; permanente?: boolean }>({
       query: ({ id, permanente }) => ({ url: `/clubes/${id}`, method: "DELETE", params: permanente ? { permanente: true } : undefined }),
       invalidatesTags: (_r, _e, { id }) => [{ type: "Club", id }, { type: "Club", id: "LIST" }, { type: "Cancha", id: "LIST" }],
+    }),
+
+    // ---------- Turnos ----------
+    getTurnos: build.query<Paginado<Turno>, ListTurnosParams>({
+      query: (params) => ({ url: "/turnos", params: limpiar(params) }),
+      providesTags: (res) => [
+        { type: "Turno", id: "LIST" },
+        ...(res?.data.map((t) => ({ type: "Turno" as const, id: t._id })) ?? []),
+      ],
+    }),
+    getTurno: build.query<Turno, string>({
+      query: (id) => `/turnos/${id}`,
+      providesTags: (_r, _e, id) => [{ type: "Turno", id }],
+    }),
+    createTurno: build.mutation<Turno, TurnoInput>({
+      query: (body) => ({ url: "/turnos", method: "POST", body }),
+      invalidatesTags: [{ type: "Turno", id: "LIST" }],
+    }),
+    updateTurno: build.mutation<Turno, { id: string; body: Partial<TurnoInput> & { activo?: boolean } }>({
+      query: ({ id, body }) => ({ url: `/turnos/${id}`, method: "PATCH", body }),
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Turno", id }, { type: "Turno", id: "LIST" }],
+    }),
+    deleteTurno: build.mutation<unknown, { id: string; permanente?: boolean }>({
+      query: ({ id, permanente }) => ({ url: `/turnos/${id}`, method: "DELETE", params: permanente ? { permanente: true } : undefined }),
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Turno", id }, { type: "Turno", id: "LIST" }],
     }),
 
     // ---------- Imágenes (Cloudflare R2) ----------
@@ -120,6 +158,11 @@ export const {
   useCreateClubMutation,
   useUpdateClubMutation,
   useDeleteClubMutation,
+  useGetTurnosQuery,
+  useGetTurnoQuery,
+  useCreateTurnoMutation,
+  useUpdateTurnoMutation,
+  useDeleteTurnoMutation,
   useSubirImagenMutation,
   usePreguntarAgenteMutation,
 } = api;
