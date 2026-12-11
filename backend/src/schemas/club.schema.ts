@@ -15,9 +15,15 @@ export const createClubSchema = z
   })
   .strict();
 
+// PATCH/PUT: campos opcionales (al menos uno). Los booleanos se redefinen SIN default: con .partial()
+// Zod 4 conserva el default(false) y un PATCH que no los manda los pisaría con false.
 export const updateClubSchema = createClubSchema
   .partial()
-  .extend({ activo: z.boolean({ error: "activo debe ser true o false" }).optional() })
+  .extend({
+    estacionamiento: z.boolean({ error: "estacionamiento debe ser true o false" }).optional(),
+    vestuarios: z.boolean({ error: "vestuarios debe ser true o false" }).optional(),
+    activo: z.boolean({ error: "activo debe ser true o false" }).optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, { message: "Enviá al menos un campo para actualizar" });
 
 export const listClubesQuerySchema = z.object({
