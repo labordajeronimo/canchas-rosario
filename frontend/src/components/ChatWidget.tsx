@@ -10,12 +10,14 @@ const SUGERENCIAS = [
   "¿Qué canchas techadas hay por menos de $16.000?",
   "¿Qué clubes tienen estacionamiento?",
   "¿Cuál es el precio promedio por hora?",
+  "¿Qué horarios están ocupados mañana en Pádel Oroño?",
 ];
 
 const NOMBRE_HERRAMIENTA: Record<string, string> = {
   buscar_canchas: "canchas",
   buscar_clubes: "clubes",
   estadisticas_generales: "estadísticas",
+  buscar_turnos_ocupados: "turnos",
 };
 
 /** Asistente conversacional (Gemini + LangChain) que consulta los datos de la app con herramientas. */
