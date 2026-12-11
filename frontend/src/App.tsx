@@ -13,6 +13,8 @@ import AdminCanchas from "./pages/AdminCanchas";
 import AdminCanchaForm from "./pages/AdminCanchaForm";
 import AdminClubes from "./pages/AdminClubes";
 import AdminClubForm from "./pages/AdminClubForm";
+import AdminTurnos from "./pages/AdminTurnos";
+import AdminTurnoForm from "./pages/AdminTurnoForm";
 import AdminUsuarios from "./pages/AdminUsuarios";
 import SinPermisos from "./pages/SinPermisos";
 import Privacidad from "./pages/Privacidad";
@@ -42,6 +44,9 @@ export default function App() {
             <Route path="/admin/clubes" element={<AdminClubes />} />
             <Route path="/admin/clubes/nuevo" element={<AdminClubForm />} />
             <Route path="/admin/clubes/:id/editar" element={<AdminClubForm />} />
+            <Route path="/admin/turnos" element={<AdminTurnos />} />
+            <Route path="/admin/turnos/nuevo" element={<AdminTurnoForm />} />
+            <Route path="/admin/turnos/:id/editar" element={<AdminTurnoForm />} />
             <Route path="/admin/usuarios" element={<AdminUsuarios />} />
           </Route>
 
