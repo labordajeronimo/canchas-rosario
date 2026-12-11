@@ -332,3 +332,9 @@ td .badge:first-child { margin-left: 0; }
   .chat-fab { right: .75rem; bottom: .75rem; }
   .toasts { bottom: 4.5rem; }
 }
+
+/* Política de privacidad */
+.legal h2 { font-size: 1.5rem; margin: 1.75rem 0 .5rem; }
+.legal p, .legal li { color: var(--ink-2); max-width: 68ch; }
+.legal ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: .4rem; }
+.footer a { color: var(--ink-2); }
