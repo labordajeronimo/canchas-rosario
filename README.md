@@ -1,6 +1,6 @@
 # Canchas Rosario
 
-Aplicación web full stack para consultar **canchas de pádel y clubes** de Rosario y alrededores. Cualquier visitante puede buscar canchas por precio, superficie, tipo de paredes y techo, y ver los clubes con sus servicios. Los administradores gestionan los datos desde un panel privado, y los usuarios registrados pueden hacerle preguntas a un asistente con IA que consulta la base de datos.
+Aplicación web full stack para consultar **canchas de pádel, clubes y turnos** de Rosario y alrededores. Cualquier visitante puede buscar canchas por precio, superficie, tipo de paredes y techo, ver los clubes con sus servicios y qué horarios de cada cancha ya están ocupados. Los administradores gestionan los datos y las reservas desde un panel privado, y los usuarios registrados pueden hacerle preguntas a un asistente con IA que consulta la base de datos.
 
 Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno mañana, 2026).
 
@@ -26,6 +26,7 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 | Integrante | Modelos a cargo | Requisitos opcionales |
 |---|---|---|
 | Jerónimo Laborda | Canchas y Clubes | Paginación, login con Google, panel de sesiones y permisos, agente LLM, Swagger 2.0, imágenes en Cloudflare R2 |
+| Álvaro Gastón | Turnos | Paginación (listado de turnos), Swagger 2.0 (endpoints de turnos), agente LLM (herramienta `buscar_turnos_ocupados`) |
 
 ## Funcionalidades
 
@@ -33,6 +34,7 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 - Listado de canchas con búsqueda, filtros (club, techada, superficie), orden por precio y paginación.
 - Detalle de cada cancha con su plano dibujado según la superficie, las paredes y el techo, y su foto si tiene.
 - Listado y detalle de clubes, con sus canchas, servicios y teléfono.
+- En el detalle de cada cancha, sección **Turnos ocupados** con los próximos turnos reservados (día, horario y duración, sin datos del jugador).
 
 **Cuentas y roles**
 - Registro e inicio de sesión con email y contraseña, GitHub o Google (Better Auth).
@@ -41,11 +43,12 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 
 **Panel de administración** (`/admin`, solo admin)
 - ABM de canchas y de clubes con formularios validados y subida de fotos.
+- ABM de turnos (`/admin/turnos`): listado paginado con búsqueda por jugador o teléfono y filtros por cancha, fecha y estado; alta y edición con selector de cancha; aviso si el horario se superpone con otro turno.
 - Baja lógica (el registro deja de verse en la vista pública y se puede reactivar) y baja física (se borra de la base), ambas con modal de confirmación.
 - Gestión de usuarios: cambio de rol y consulta o revocación de sesiones activas.
 
 **Asistente con IA**
-- Chat para usuarios logueados, hecho con LangChain y Google Gemini. Responde preguntas como *"¿qué canchas techadas hay por menos de $16.000?"* usando herramientas que consultan MongoDB; nunca inventa datos.
+- Chat para usuarios logueados, hecho con LangChain y Google Gemini. Responde preguntas como *"¿qué canchas techadas hay por menos de $16.000?"* o *"¿qué horarios están ocupados mañana en Pádel Oroño?"* usando herramientas que consultan MongoDB; nunca inventa datos.
 
 ## Modelos de datos
 
@@ -76,7 +79,23 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, turno maña
 | `imagenUrl` | texto | URL pública en Cloudflare R2 (opcional) |
 | `activo` | booleano | baja lógica |
 
-Dar de baja un club oculta también sus canchas de la vista pública. Un club solo se puede eliminar definitivamente si no tiene canchas asociadas (si las tiene, responde `409`).
+Dar de baja un club oculta también sus canchas de la vista pública. Un club solo se puede eliminar definitivamente si no tiene canchas asociadas (si las tiene, responde `409`). Lo mismo pasa con una cancha que tiene turnos cargados.
+
+### Turno — `/api/turnos`
+
+| Campo | Tipo | Validación |
+|---|---|---|
+| `cancha` | referencia a Cancha | id de una cancha activa |
+| `fecha` | fecha | `AAAA-MM-DD`; al crear no puede ser pasada (hora de Argentina) |
+| `horaInicio` | texto | `HH:mm` entre `08:00` y `23:00` |
+| `duracionMinutos` | número | `60`, `90` o `120`; el turno tiene que terminar a las 24:00 como máximo |
+| `nombreJugador` | texto | 3 a 60 caracteres (dato personal) |
+| `telefono` | texto | mismo formato que el teléfono de un club (dato personal) |
+| `pagado` | booleano | por defecto `false` |
+| `activo` | booleano | baja lógica |
+
+- **Regla de negocio:** no puede haber dos turnos activos que se superpongan en la misma cancha y fecha. Si se superponen, la API responde `409` con un mensaje que indica con qué turno choca. Al editar se excluye el propio turno de la comparación, y reactivar un turno también lo verifica.
+- **Privacidad:** la lectura pública solo devuelve cancha, fecha, hora de inicio y duración, y solo de turnos activos, de hoy en adelante y de canchas activas. El nombre del jugador, el teléfono y si pagó solo los ve un admin.
 
 ## API
 
@@ -89,13 +108,19 @@ La especificación completa está en **`/api/docs`** (Swagger UI) y en `/api/doc
 | POST | `/api/canchas` | admin | Crear (`201`) |
 | PUT / PATCH | `/api/canchas/:id` | admin | Modificar; `{ "activo": true }` reactiva |
 | DELETE | `/api/canchas/:id` | admin | Baja lógica (`200`) |
-| DELETE | `/api/canchas/:id?permanente=true` | admin | Baja física (`204`) |
+| DELETE | `/api/canchas/:id?permanente=true` | admin | Baja física (`204`, o `409` si tiene turnos) |
 | GET | `/api/clubes` | público | Listado paginado (`page`, `limit`, `q`, `estacionamiento`, `orden`; `estado` solo admin) |
 | GET | `/api/clubes/:id` | público | Detalle |
 | POST | `/api/clubes` | admin | Crear (`201`) |
 | PUT / PATCH | `/api/clubes/:id` | admin | Modificar; `{ "activo": true }` reactiva |
 | DELETE | `/api/clubes/:id` | admin | Baja lógica (`200`) |
 | DELETE | `/api/clubes/:id?permanente=true` | admin | Baja física (`204`, o `409` si tiene canchas) |
+| GET | `/api/turnos` | público | Listado paginado (`page`, `limit`, `cancha`, `fecha`, `desde`, `orden`). Sin datos personales para el público; `q`, `pagado` y `estado` solo admin |
+| GET | `/api/turnos/:id` | público | Detalle (datos personales solo para admin) |
+| POST | `/api/turnos` | admin | Crear (`201`, o `409` si se superpone) |
+| PUT / PATCH | `/api/turnos/:id` | admin | Modificar (`409` si se superpone); `{ "activo": true }` reactiva |
+| DELETE | `/api/turnos/:id` | admin | Baja lógica (`200`) |
+| DELETE | `/api/turnos/:id?permanente=true` | admin | Baja física (`204`) |
 | POST | `/api/uploads` | admin | Sube una imagen a R2 y devuelve su URL |
 | POST | `/api/agente` | user o admin | Pregunta al asistente |
 | GET | `/api/me` | user o admin | Usuario de la sesión |
@@ -172,7 +197,9 @@ npm install
 npm run dev               # http://localhost:5173 (Vite redirige /api al backend)
 ```
 
-`npm run seed -- --reset` borra los clubes y las canchas y vuelve a cargar los ejemplos (los usuarios se mantienen).
+`npm run seed -- --reset` borra los clubes, las canchas y los turnos y vuelve a cargar los ejemplos (los usuarios se mantienen).
+
+Los turnos de ejemplo se reparten en los próximos dos meses desde el día en que se corre el seed. Si ya no quedan turnos de hoy en adelante, volver a correr `npm run seed` carga nuevos sin tocar el resto de los datos.
 
 ### Variables de entorno
 
