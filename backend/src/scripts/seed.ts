@@ -49,21 +49,27 @@ const canchas: CanchaSeed[] = [
 ];
 
 // Turnos de ejemplo: `cancha` es la posición en la lista de canchas activas y `enDias`, cuántos días después de hoy.
-// Están armados para no superponerse aunque haya una sola cancha.
+// Se reparten en los próximos ~2 meses para que la vista pública ("Turnos ocupados") no quede vacía con el paso
+// de los días. Están armados para no superponerse aunque haya una sola cancha: solo el día 1 tiene varios, seguidos.
 const turnos = [
   { cancha: 0, enDias: 1, horaInicio: "18:00", duracionMinutos: 90, nombreJugador: "Martina Gómez", telefono: "341 555-0101", pagado: true },
   { cancha: 0, enDias: 1, horaInicio: "19:30", duracionMinutos: 60, nombreJugador: "Lucas Fernández", telefono: "341 555-0102", pagado: false },
   { cancha: 1, enDias: 1, horaInicio: "20:30", duracionMinutos: 120, nombreJugador: "Sofía Romero", telefono: "341 555-0103", pagado: true },
-  { cancha: 2, enDias: 2, horaInicio: "09:00", duracionMinutos: 60, nombreJugador: "Juan Pérez", telefono: "341 555-0104", pagado: false },
-  { cancha: 3, enDias: 2, horaInicio: "21:00", duracionMinutos: 90, nombreJugador: "Camila Díaz", telefono: "341 555-0105", pagado: false },
-  { cancha: 4, enDias: 3, horaInicio: "17:30", duracionMinutos: 90, nombreJugador: "Tomás Acosta", telefono: "341 555-0106", pagado: true },
-  { cancha: 0, enDias: 3, horaInicio: "22:00", duracionMinutos: 120, nombreJugador: "Valentina Ruiz", telefono: "341 555-0107", pagado: false },
-  { cancha: 1, enDias: 5, horaInicio: "10:00", duracionMinutos: 60, nombreJugador: "Nicolás Herrera", telefono: "341 555-0108", pagado: true },
+  { cancha: 2, enDias: 4, horaInicio: "09:00", duracionMinutos: 60, nombreJugador: "Juan Pérez", telefono: "341 555-0104", pagado: false },
+  { cancha: 3, enDias: 9, horaInicio: "21:00", duracionMinutos: 90, nombreJugador: "Camila Díaz", telefono: "341 555-0105", pagado: false },
+  { cancha: 4, enDias: 16, horaInicio: "17:30", duracionMinutos: 90, nombreJugador: "Tomás Acosta", telefono: "341 555-0106", pagado: true },
+  { cancha: 0, enDias: 25, horaInicio: "22:00", duracionMinutos: 120, nombreJugador: "Valentina Ruiz", telefono: "341 555-0107", pagado: false },
+  { cancha: 1, enDias: 35, horaInicio: "10:00", duracionMinutos: 60, nombreJugador: "Nicolás Herrera", telefono: "341 555-0108", pagado: true },
+  { cancha: 2, enDias: 50, horaInicio: "19:00", duracionMinutos: 90, nombreJugador: "Julieta Sosa", telefono: "341 555-0109", pagado: false },
+  { cancha: 3, enDias: 70, horaInicio: "20:00", duracionMinutos: 120, nombreJugador: "Federico Molina", telefono: "341 555-0110", pagado: false },
 ];
 
 async function cargarTurnos() {
-  if ((await TurnoModel.countDocuments()) > 0) {
-    console.log("Ya había turnos cargados: no se agregaron ejemplos");
+  // Solo se cargan si no hay turnos activos de hoy en adelante: así, si los de ejemplo ya pasaron,
+  // volver a correr el seed carga nuevos (y los viejos quedan como historial, sin superponerse con estos).
+  const hoyFecha = new Date(`${hoyArgentina()}T00:00:00.000Z`);
+  if ((await TurnoModel.countDocuments({ activo: true, fecha: { $gte: hoyFecha } })) > 0) {
+    console.log("Ya había turnos próximos cargados: no se agregaron ejemplos");
     return;
   }
   const canchasActivas = await CanchaModel.find({ activo: true }).sort({ createdAt: 1 }).select("_id").lean();
@@ -71,7 +77,7 @@ async function cargarTurnos() {
     console.log("No hay canchas activas: no se cargaron turnos de ejemplo");
     return;
   }
-  const hoy = new Date(`${hoyArgentina()}T00:00:00.000Z`).getTime();
+  const hoy = hoyFecha.getTime();
   const unDia = 24 * 60 * 60 * 1000;
   await TurnoModel.insertMany(
     turnos.map(({ cancha, enDias, ...t }) => ({
