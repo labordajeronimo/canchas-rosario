@@ -69,7 +69,7 @@ function conflicto(res: Response, fecha: Date, o: { horaInicio: string; duracion
 
 // GET /api/turnos
 export async function listarTurnos(req: Request, res: Response) {
-  const { page, limit, q, estado, cancha, fecha, pagado, orden } = res.locals.query as ListQuery;
+  const { page, limit, q, estado, cancha, fecha, desde, pagado, orden } = res.locals.query as ListQuery;
   const admin = isAdmin(req);
 
   const filtro: Record<string, unknown> =
@@ -82,6 +82,7 @@ export async function listarTurnos(req: Request, res: Response) {
   }
   if (cancha) and.push({ cancha });
   if (fecha) and.push({ fecha });
+  if (desde) and.push({ fecha: { $gte: desde } });
   if (admin && pagado) filtro.pagado = pagado === "true";
   if (admin && q) {
     const rx = new RegExp(escapeRegex(q), "i");
