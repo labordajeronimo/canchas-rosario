@@ -7,6 +7,7 @@ import { env } from "./lib/env.js";
 import { swaggerSpec } from "./docs/swagger.js";
 import canchasRoutes from "./routes/canchas.routes.js";
 import clubesRoutes from "./routes/clubes.routes.js";
+import turnosRoutes from "./routes/turnos.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
 import agenteRoutes from "./routes/agente.routes.js";
 import meRoutes from "./routes/me.routes.js";
@@ -36,6 +37,7 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteT
 
 app.use("/api/canchas", canchasRoutes);
 app.use("/api/clubes", clubesRoutes);
+app.use("/api/turnos", turnosRoutes);
 app.use("/api/uploads", uploadsRoutes);
 app.use("/api/agente", agenteRoutes);
 app.use("/api/me", meRoutes);

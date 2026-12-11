@@ -3,6 +3,7 @@ import type { SortOrder } from "mongoose";
 import type { z } from "zod";
 import { CanchaModel } from "../models/cancha.model.js";
 import { ClubModel } from "../models/club.model.js";
+import { TurnoModel } from "../models/turno.model.js";
 import { escapeRegex } from "../schemas/common.js";
 import type { listCanchasQuerySchema } from "../schemas/cancha.schema.js";
 import { isAdmin } from "../middlewares/auth.middleware.js";
@@ -85,11 +86,18 @@ export async function actualizarCancha(req: Request, res: Response) {
 }
 
 // DELETE /api/canchas/:id            → baja lógica (activo = false), 200
-// DELETE /api/canchas/:id?permanente=true → baja física (se borra de la base), 204
+// DELETE /api/canchas/:id?permanente=true → baja física (se borra de la base), 204; 409 si tiene turnos
 export async function eliminarCancha(req: Request, res: Response) {
   if (req.query.permanente === "true") {
-    const borrada = await CanchaModel.findByIdAndDelete(req.params.id).lean();
-    if (!borrada) return res.status(404).json({ error: "Cancha no encontrada" });
+    const cancha = await CanchaModel.findById(req.params.id).select("_id").lean();
+    if (!cancha) return res.status(404).json({ error: "Cancha no encontrada" });
+    const turnos = await TurnoModel.countDocuments({ cancha: cancha._id });
+    if (turnos > 0) {
+      return res.status(409).json({
+        error: `No se puede eliminar definitivamente: la cancha tiene ${turnos} turno(s) cargado(s). Eliminalos primero o dala de baja.`,
+      });
+    }
+    await CanchaModel.deleteOne({ _id: cancha._id });
     return res.status(204).send();
   }
   const cancha = await CanchaModel.findByIdAndUpdate(req.params.id, { activo: false }, { new: true }).lean();

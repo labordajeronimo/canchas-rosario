@@ -4,6 +4,12 @@ import { isValidObjectId } from "mongoose";
 export const objectId = (campo: string) =>
   z.string({ error: `${campo} es obligatorio` }).refine((v) => isValidObjectId(v), `${campo} no es un id válido`);
 
+/** Mismo formato de teléfono para Clubes y Turnos */
+export const telefono = z
+  .string({ error: "El teléfono es obligatorio" })
+  .trim()
+  .regex(/^[0-9+()\s-]{6,20}$/, "El teléfono solo puede tener números, espacios, +, - y paréntesis (6 a 20 caracteres)");
+
 export const imagenUrl = z
   .url({ error: "La imagen debe ser una URL válida" })
   .nullable()

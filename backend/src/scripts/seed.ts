@@ -1,14 +1,16 @@
 /**
- * Carga los usuarios de prueba (admin y user) y datos de ejemplo de clubes y canchas.
+ * Carga los usuarios de prueba (admin y user) y datos de ejemplo de clubes, canchas y turnos.
  *
  *   npm run seed            → crea lo que falte (no toca datos existentes)
- *   npm run seed -- --reset → borra clubes y canchas y los vuelve a cargar (los usuarios se mantienen)
+ *   npm run seed -- --reset → borra clubes, canchas y turnos y los vuelve a cargar (los usuarios se mantienen)
  */
 import mongoose from "mongoose";
 import { auth } from "../lib/auth.js";
 import { authDb, connectDB, mongoClient } from "../lib/db.js";
 import { CanchaModel } from "../models/cancha.model.js";
 import { ClubModel } from "../models/club.model.js";
+import { TurnoModel } from "../models/turno.model.js";
+import { hoyArgentina } from "../schemas/turno.schema.js";
 
 async function ensureUser(email: string, password: string, name: string, role: "admin" | "user") {
   const users = authDb.collection("user");
@@ -46,6 +48,41 @@ const canchas: CanchaSeed[] = [
   { nombre: "Cancha Barrio", club: "Echesortu Pádel", precioPorHora: 14000, techada: true, superficie: "cesped-sintetico", paredes: "muro", fechaInauguracion: new Date("2018-02-10") },
 ];
 
+// Turnos de ejemplo: `cancha` es la posición en la lista de canchas activas y `enDias`, cuántos días después de hoy.
+// Están armados para no superponerse aunque haya una sola cancha.
+const turnos = [
+  { cancha: 0, enDias: 1, horaInicio: "18:00", duracionMinutos: 90, nombreJugador: "Martina Gómez", telefono: "341 555-0101", pagado: true },
+  { cancha: 0, enDias: 1, horaInicio: "19:30", duracionMinutos: 60, nombreJugador: "Lucas Fernández", telefono: "341 555-0102", pagado: false },
+  { cancha: 1, enDias: 1, horaInicio: "20:30", duracionMinutos: 120, nombreJugador: "Sofía Romero", telefono: "341 555-0103", pagado: true },
+  { cancha: 2, enDias: 2, horaInicio: "09:00", duracionMinutos: 60, nombreJugador: "Juan Pérez", telefono: "341 555-0104", pagado: false },
+  { cancha: 3, enDias: 2, horaInicio: "21:00", duracionMinutos: 90, nombreJugador: "Camila Díaz", telefono: "341 555-0105", pagado: false },
+  { cancha: 4, enDias: 3, horaInicio: "17:30", duracionMinutos: 90, nombreJugador: "Tomás Acosta", telefono: "341 555-0106", pagado: true },
+  { cancha: 0, enDias: 3, horaInicio: "22:00", duracionMinutos: 120, nombreJugador: "Valentina Ruiz", telefono: "341 555-0107", pagado: false },
+  { cancha: 1, enDias: 5, horaInicio: "10:00", duracionMinutos: 60, nombreJugador: "Nicolás Herrera", telefono: "341 555-0108", pagado: true },
+];
+
+async function cargarTurnos() {
+  if ((await TurnoModel.countDocuments()) > 0) {
+    console.log("Ya había turnos cargados: no se agregaron ejemplos");
+    return;
+  }
+  const canchasActivas = await CanchaModel.find({ activo: true }).sort({ createdAt: 1 }).select("_id").lean();
+  if (!canchasActivas.length) {
+    console.log("No hay canchas activas: no se cargaron turnos de ejemplo");
+    return;
+  }
+  const hoy = new Date(`${hoyArgentina()}T00:00:00.000Z`).getTime();
+  const unDia = 24 * 60 * 60 * 1000;
+  await TurnoModel.insertMany(
+    turnos.map(({ cancha, enDias, ...t }) => ({
+      ...t,
+      cancha: canchasActivas[cancha % canchasActivas.length]._id,
+      fecha: new Date(hoy + enDias * unDia),
+    })),
+  );
+  console.log(`📅 ${turnos.length} turnos de ejemplo cargados`);
+}
+
 async function main() {
   const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_USER_EMAIL, SEED_USER_PASSWORD } = process.env;
   if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_USER_EMAIL || !SEED_USER_PASSWORD) {
@@ -57,8 +94,8 @@ async function main() {
   await ensureUser(SEED_USER_EMAIL, SEED_USER_PASSWORD, "Usuario Común", "user");
 
   if (process.argv.includes("--reset")) {
-    await Promise.all([CanchaModel.deleteMany({}), ClubModel.deleteMany({})]);
-    console.log("🧹 Clubes y canchas borrados");
+    await Promise.all([TurnoModel.deleteMany({}), CanchaModel.deleteMany({}), ClubModel.deleteMany({})]);
+    console.log("🧹 Clubes, canchas y turnos borrados");
   }
 
   if ((await ClubModel.countDocuments()) === 0) {
@@ -69,6 +106,8 @@ async function main() {
   } else {
     console.log("Ya había clubes cargados: no se agregaron ejemplos (usá --reset para recargarlos)");
   }
+
+  await cargarTurnos();
 
   await mongoose.disconnect();
   await mongoClient.close();
