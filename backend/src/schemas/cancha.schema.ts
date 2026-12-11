@@ -23,9 +23,14 @@ export const createCanchaSchema = z
   .strict();
 
 // PATCH/PUT: campos opcionales (al menos uno). `activo` permite reactivar una baja lógica.
+// `techada` se redefine SIN default: con .partial() Zod 4 conserva el default(false) y un PATCH
+// que no la manda (por ejemplo { activo: true }) la pisaría con false.
 export const updateCanchaSchema = createCanchaSchema
   .partial()
-  .extend({ activo: z.boolean({ error: "activo debe ser true o false" }).optional() })
+  .extend({
+    techada: z.boolean({ error: "techada debe ser true o false" }).optional(),
+    activo: z.boolean({ error: "activo debe ser true o false" }).optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, { message: "Enviá al menos un campo para actualizar" });
 
 export const listCanchasQuerySchema = z.object({
