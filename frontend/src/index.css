@@ -338,3 +338,14 @@ td .badge:first-child { margin-left: 0; }
 .legal p, .legal li { color: var(--ink-2); max-width: 68ch; }
 .legal ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: .4rem; }
 .footer a { color: var(--ink-2); }
+
+/* Turnos */
+.turnos-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.turnos-list li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .5rem 1.25rem; background: var(--paper); border-radius: 12px; padding: .75rem 1rem; box-shadow: var(--shadow); }
+.turno-dia::first-letter { text-transform: uppercase; }
+.turno-hora { font-weight: 600; font-variant-numeric: tabular-nums; }
+.turno-duracion { color: var(--ink-2); font-size: .9rem; }
+@media (max-width: 560px) {
+  .turnos-list li { grid-template-columns: 1fr auto; }
+  .turno-duracion { grid-column: 1 / -1; }
+}

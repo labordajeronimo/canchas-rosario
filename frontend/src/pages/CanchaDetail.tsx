@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import Court from "../components/Court";
+import TurnosOcupados from "../components/TurnosOcupados";
 import { useGetCanchaQuery } from "../store/api";
 import { useSession } from "../lib/auth-client";
 import { formatFecha, formatPrecio, mensajeError, statusError } from "../lib/format";
@@ -48,6 +49,8 @@ export default function CanchaDetail() {
           <div><dt>Inaugurada</dt><dd>{formatFecha(cancha.fechaInauguracion)}</dd></div>
         </dl>
       </div>
+
+      <TurnosOcupados canchaId={cancha._id} />
 
       {session?.user.role === "admin" && (
         <Link to={`/admin/canchas/${cancha._id}/editar`} className="btn btn-primary">Editar cancha</Link>
