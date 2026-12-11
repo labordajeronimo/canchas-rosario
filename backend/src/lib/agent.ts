@@ -142,6 +142,11 @@ const estadisticas = tool(
 const UN_DIA = 24 * 60 * 60 * 1000;
 const aDia = (d: Date) => d.toISOString().slice(0, 10);
 
+// Los modelos de lenguaje suelen equivocarse al calcular el día de la semana de una fecha,
+// así que se lo damos ya escrito: "sábado 12/12/2026". Las fechas se guardan a medianoche UTC.
+const nombreDia = new Intl.DateTimeFormat("es-AR", { weekday: "long", timeZone: "UTC" });
+const conDia = (d: Date) => `${nombreDia.format(d)} ${d.toLocaleDateString("es-AR", { timeZone: "UTC" })}`;
+
 /**
  * Turnos ocupados de las canchas activas. Igual que la vista pública: solo cancha, día y horario,
  * NUNCA el nombre del jugador, su teléfono ni si pagó.
@@ -178,17 +183,24 @@ const buscarTurnosOcupados = tool(
       .limit(40)
       .lean();
 
+    // Los próximos 7 días con su nombre, para que el modelo traduzca "el sábado" a una fecha sin calcularla
+    const proximosDias = Array.from({ length: 7 }, (_, i) => ({
+      dia: conDia(new Date(hoyDate.getTime() + i * UN_DIA)),
+      fecha: aDia(new Date(hoyDate.getTime() + i * UN_DIA)),
+    }));
+
     return JSON.stringify({
-      hoy,
-      desde: aDia(desde),
-      hasta: aDia(hasta),
+      hoy: conDia(hoyDate),
+      proximosDias,
+      desde: conDia(desde),
+      hasta: conDia(hasta),
       horarioDeLasCanchas: "08:00 a 24:00",
       turnosOcupados: turnos.map((t) => {
         const c = t.cancha as unknown as { nombre: string; club?: { nombre: string } } | null;
         return {
           cancha: c?.nombre,
           club: c?.club?.nombre,
-          fecha: aDia(t.fecha),
+          dia: conDia(t.fecha),
           desde: t.horaInicio,
           hasta: aHora(aMinutos(t.horaInicio) + t.duracionMinutos),
         };
@@ -199,7 +211,8 @@ const buscarTurnosOcupados = tool(
     name: "buscar_turnos_ocupados",
     description:
       "Turnos reservados (horarios ocupados) de las canchas activas, de hoy en adelante. Sirve para saber qué horarios están " +
-      "ocupados o libres en una cancha o club. Devuelve la fecha de hoy y, por cada turno, cancha, club, fecha y horario. " +
+      "ocupados o libres en una cancha o club. Devuelve la fecha de hoy, los próximos 7 días con su nombre y, por cada turno, " +
+      "cancha, club, día (con el día de la semana) y horario. " +
       "No incluye datos de quién reservó. Si no se indica fecha ni días, devuelve los de los próximos 7 días.",
     schema: z.object({
       cancha: z.string().optional().describe("Parte del nombre de la cancha, por ejemplo 'Cancha 1'"),
@@ -219,6 +232,7 @@ Para cualquier dato sobre canchas, clubes, precios o turnos usá SIEMPRE las her
 Si las herramientas no devuelven resultados, decilo y sugerí ampliar la búsqueda.
 Los precios son por hora y en pesos argentinos. No podés reservar ni modificar datos: solo consultar.
 Para saber qué horarios están ocupados o libres usá buscar_turnos_ocupados (te dice también la fecha de hoy, para entender "mañana" o "el sábado").
+Los días de la semana copialos tal cual de la herramienta (hoy, proximosDias y dia de cada turno): nunca los calcules vos.
 Las canchas abren de 08:00 a 24:00: los horarios libres son los que no figuran como ocupados. Nunca des datos de quién reservó un turno.
 Si te preguntan algo que no tiene que ver con canchas de pádel, explicá amablemente que solo podés ayudar con eso.`;
 
