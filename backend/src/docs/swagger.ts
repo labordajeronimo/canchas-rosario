@@ -36,12 +36,23 @@ const permanenteParam = {
 };
 const adminSec = [{ cookieAuth: [] }];
 
-function crud(recurso: string, tag: string, singular: string, def: string, extraListParams: object[]) {
+interface CrudOpciones {
+  /** Texto extra para el listado (por ejemplo, qué campos ve el público) */
+  descripcionListado?: string;
+  /** Cuándo responde 409 cada operación (si no se indica, esa operación no tiene 409) */
+  conflictos?: { crear?: string; modificar?: string; eliminar?: string };
+}
+
+const e409 = (description?: string) => (description ? { 409: { description, schema: ref("Error") } } : {});
+
+function crud(recurso: string, tag: string, singular: string, def: string, extraListParams: object[], opciones: CrudOpciones = {}) {
+  const { descripcionListado, conflictos = {} } = opciones;
   return {
     [`/${recurso}`]: {
       get: {
         tags: [tag],
         summary: `Listar ${recurso} (paginado)`,
+        ...(descripcionListado ? { description: descripcionListado } : {}),
         parameters: [...paginacionParams, ...extraListParams],
         responses: { 200: r.ok("Listado paginado", { allOf: [ref("Paginado"), { properties: { data: { type: "array", items: ref(def) } } }] }), 400: r.e400 },
       },
@@ -51,7 +62,7 @@ function crud(recurso: string, tag: string, singular: string, def: string, extra
         security: adminSec,
         consumes: json,
         parameters: [{ name: "body", in: "body", required: true, schema: ref(`${def}Input`) }],
-        responses: { 201: r.ok("Creado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403 },
+        responses: { 201: r.ok("Creado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403, ...e409(conflictos.crear) },
       },
     },
     [`/${recurso}/{id}`]: {
@@ -68,7 +79,7 @@ function crud(recurso: string, tag: string, singular: string, def: string, extra
         security: adminSec,
         consumes: json,
         parameters: [idParam(singular), { name: "body", in: "body", required: true, schema: ref(`${def}Update`) }],
-        responses: { 200: r.ok("Modificado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403, 404: r.e404(singular) },
+        responses: { 200: r.ok("Modificado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403, 404: r.e404(singular), ...e409(conflictos.modificar) },
       },
       patch: {
         tags: [tag],
@@ -76,7 +87,7 @@ function crud(recurso: string, tag: string, singular: string, def: string, extra
         security: adminSec,
         consumes: json,
         parameters: [idParam(singular), { name: "body", in: "body", required: true, schema: ref(`${def}Update`) }],
-        responses: { 200: r.ok("Modificado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403, 404: r.e404(singular) },
+        responses: { 200: r.ok("Modificado", ref(def)), 400: r.e400, 401: r.e401, 403: r.e403, 404: r.e404(singular), ...e409(conflictos.modificar) },
       },
       delete: {
         tags: [tag],
@@ -89,7 +100,7 @@ function crud(recurso: string, tag: string, singular: string, def: string, extra
           401: r.e401,
           403: r.e403,
           404: r.e404(singular),
-          ...(recurso === "clubes" ? { 409: { description: "El club tiene canchas asociadas (solo baja física)", schema: ref("Error") } } : {}),
+          ...e409(conflictos.eliminar),
         },
       },
     },
@@ -112,7 +123,7 @@ export const swaggerSpec = {
     title: "Canchas Rosario API",
     version: "2.0.0",
     description:
-      "API REST de canchas de pádel y clubes de Rosario. La autenticación usa Better Auth con cookies de sesión: " +
+      "API REST de canchas de pádel, clubes y turnos de Rosario. La autenticación usa Better Auth con cookies de sesión: " +
       "iniciá sesión desde la app (o con POST /auth/sign-in/email) y las llamadas protegidas usan esa cookie.",
   },
   basePath: "/api",
@@ -124,6 +135,7 @@ export const swaggerSpec = {
   tags: [
     { name: "Canchas", description: "Canchas de pádel (modelo 1)" },
     { name: "Clubes", description: "Clubes de pádel (modelo 2)" },
+    { name: "Turnos", description: "Reservas de canchas (modelo 3)" },
     { name: "Imágenes", description: "Subida a Cloudflare R2" },
     { name: "Agente", description: "Asistente con IA (Gemini + LangChain)" },
     { name: "Autenticación", description: "Better Auth: registro, login, logout y sesión" },
@@ -137,11 +149,27 @@ export const swaggerSpec = {
       { name: "superficie", in: "query", type: "string", enum: ["cesped-sintetico", "cemento"] },
       { name: "precioMax", in: "query", type: "number" },
       { name: "orden", in: "query", type: "string", enum: ["recientes", "precio-asc", "precio-desc"], default: "recientes" },
-    ]),
+    ], { conflictos: { eliminar: "La cancha tiene turnos cargados (solo baja física)" } }),
     ...crud("clubes", "Clubes", "club", "Club", [
       { name: "estacionamiento", in: "query", type: "boolean" },
       { name: "orden", in: "query", type: "string", enum: ["nombre", "recientes", "antiguos"], default: "nombre" },
-    ]),
+    ], { conflictos: { eliminar: "El club tiene canchas asociadas (solo baja física)" } }),
+    ...crud("turnos", "Turnos", "turno", "Turno", [
+      { name: "cancha", in: "query", type: "string", description: "Id de la cancha" },
+      { name: "fecha", in: "query", type: "string", format: "date", description: "Turnos de ese día (AAAA-MM-DD)" },
+      { name: "desde", in: "query", type: "string", format: "date", description: "Turnos de ese día en adelante (AAAA-MM-DD)" },
+      { name: "pagado", in: "query", type: "boolean", description: "Solo para admin" },
+      { name: "orden", in: "query", type: "string", enum: ["proximos", "recientes"], default: "proximos", description: "proximos = por fecha y hora; recientes = últimos cargados" },
+    ], {
+      descripcionListado:
+        "Público: solo turnos activos, de hoy en adelante y de canchas activas, **sin datos personales** " +
+        "(se devuelven cancha, fecha, horaInicio y duracionMinutos). Admin: todos los campos, y con `estado` también los dados de baja. " +
+        "`q` busca por nombre del jugador o teléfono (solo admin).",
+      conflictos: {
+        crear: "Se superpone con otro turno activo de la misma cancha y fecha",
+        modificar: "Se superpone con otro turno activo de la misma cancha y fecha (también al reactivar con activo: true)",
+      },
+    }),
     "/uploads": {
       post: {
         tags: ["Imágenes"],
@@ -285,6 +313,46 @@ export const swaggerSpec = {
       },
     },
     ClubUpdate: { allOf: [{ $ref: "#/definitions/ClubInput" }, { properties: { activo: { type: "boolean" } } }], description: "Todos los campos son opcionales" },
+    CanchaResumen: {
+      type: "object",
+      properties: {
+        _id: { type: "string" },
+        nombre: { type: "string", example: "Cancha 1" },
+        club: { type: "object", properties: { _id: { type: "string" }, nombre: { type: "string", example: "Pádel Oroño" } } },
+        activo: { type: "boolean" },
+      },
+    },
+    Turno: {
+      type: "object",
+      description: "nombreJugador, telefono, pagado, activo y las fechas de registro solo se devuelven a un admin.",
+      properties: {
+        _id: { type: "string" },
+        cancha: ref("CanchaResumen"),
+        fecha: { type: "string", format: "date-time", example: "2026-12-20T00:00:00.000Z" },
+        horaInicio: { type: "string", example: "18:00" },
+        duracionMinutos: { type: "integer", enum: [60, 90, 120] },
+        nombreJugador: { type: "string", example: "Martina Gómez" },
+        telefono: { type: "string", example: "341 555-0101" },
+        pagado: { type: "boolean" },
+        activo: { type: "boolean" },
+        createdAt: { type: "string", format: "date-time" },
+        updatedAt: { type: "string", format: "date-time" },
+      },
+    },
+    TurnoInput: {
+      type: "object",
+      required: ["cancha", "fecha", "horaInicio", "duracionMinutos", "nombreJugador", "telefono"],
+      properties: {
+        cancha: { type: "string", description: "Id de una cancha activa" },
+        fecha: { type: "string", format: "date", example: "2026-12-20", description: "AAAA-MM-DD. Al crear no puede ser pasada (hora de Argentina)" },
+        horaInicio: { type: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", example: "18:00", description: "HH:mm entre 08:00 y 23:00. El turno tiene que terminar a las 24:00 como máximo" },
+        duracionMinutos: { type: "integer", enum: [60, 90, 120], example: 90 },
+        nombreJugador: { type: "string", minLength: 3, maxLength: 60, example: "Martina Gómez" },
+        telefono: { type: "string", example: "341 555-0101", description: "Mismo formato que el teléfono de un club" },
+        pagado: { type: "boolean", default: false },
+      },
+    },
+    TurnoUpdate: { allOf: [{ $ref: "#/definitions/TurnoInput" }, { properties: { activo: { type: "boolean" } } }], description: "Todos los campos son opcionales" },
     AgenteInput: {
       type: "object",
       required: ["mensajes"],
