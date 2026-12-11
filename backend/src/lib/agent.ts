@@ -3,7 +3,9 @@ import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { z } from "zod";
 import { CanchaModel } from "../models/cancha.model.js";
 import { ClubModel } from "../models/club.model.js";
+import { TurnoModel } from "../models/turno.model.js";
 import { escapeRegex } from "../schemas/common.js";
+import { aHora, aMinutos, hoyArgentina } from "../schemas/turno.schema.js";
 import { env } from "./env.js";
 
 /* ----------------------------------------------------------------------------
@@ -137,13 +139,87 @@ const estadisticas = tool(
   },
 );
 
-export const herramientas = [buscarCanchas, buscarClubes, estadisticas];
+const UN_DIA = 24 * 60 * 60 * 1000;
+const aDia = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Turnos ocupados de las canchas activas. Igual que la vista pública: solo cancha, día y horario,
+ * NUNCA el nombre del jugador, su teléfono ni si pagó.
+ */
+const buscarTurnosOcupados = tool(
+  async ({ cancha, club, fecha, diasDesdeHoy, dias }) => {
+    const hoy = hoyArgentina();
+    const hoyDate = new Date(`${hoy}T00:00:00.000Z`);
+
+    // Rango de días: una fecha puntual, "dentro de N días" o, si no se pide nada, la próxima semana
+    let desde: Date;
+    let hasta: Date;
+    if (fecha) {
+      desde = new Date(`${fecha}T00:00:00.000Z`);
+      if (Number.isNaN(desde.getTime())) return "La fecha no es válida. Usá el formato AAAA-MM-DD.";
+      if (desde < hoyDate) return `Solo puedo consultar turnos de hoy (${hoy}) en adelante.`;
+      hasta = desde;
+    } else {
+      desde = new Date(hoyDate.getTime() + (diasDesdeHoy ?? 0) * UN_DIA);
+      hasta = diasDesdeHoy !== undefined && !dias ? desde : new Date(desde.getTime() + ((dias ?? 7) - 1) * UN_DIA);
+    }
+
+    // Canchas activas de clubes activos, filtradas por nombre de cancha o de club si se pidió
+    const filtroCancha: Record<string, unknown> = { activo: true, club: { $in: await clubesActivosIds() } };
+    if (club) filtroCancha.club = { $in: await ClubModel.find({ activo: true, nombre: new RegExp(escapeRegex(club), "i") }).distinct("_id") };
+    if (cancha) filtroCancha.nombre = new RegExp(escapeRegex(cancha), "i");
+    const canchas = await CanchaModel.find(filtroCancha).distinct("_id");
+    if (!canchas.length) return "No encontré canchas activas con ese nombre o club.";
+
+    const turnos = await TurnoModel.find({ activo: true, cancha: { $in: canchas }, fecha: { $gte: desde, $lte: hasta } })
+      .select("cancha fecha horaInicio duracionMinutos")
+      .populate({ path: "cancha", select: "nombre club", populate: { path: "club", select: "nombre" } })
+      .sort({ fecha: 1, horaInicio: 1 })
+      .limit(40)
+      .lean();
+
+    return JSON.stringify({
+      hoy,
+      desde: aDia(desde),
+      hasta: aDia(hasta),
+      horarioDeLasCanchas: "08:00 a 24:00",
+      turnosOcupados: turnos.map((t) => {
+        const c = t.cancha as unknown as { nombre: string; club?: { nombre: string } } | null;
+        return {
+          cancha: c?.nombre,
+          club: c?.club?.nombre,
+          fecha: aDia(t.fecha),
+          desde: t.horaInicio,
+          hasta: aHora(aMinutos(t.horaInicio) + t.duracionMinutos),
+        };
+      }),
+    });
+  },
+  {
+    name: "buscar_turnos_ocupados",
+    description:
+      "Turnos reservados (horarios ocupados) de las canchas activas, de hoy en adelante. Sirve para saber qué horarios están " +
+      "ocupados o libres en una cancha o club. Devuelve la fecha de hoy y, por cada turno, cancha, club, fecha y horario. " +
+      "No incluye datos de quién reservó. Si no se indica fecha ni días, devuelve los de los próximos 7 días.",
+    schema: z.object({
+      cancha: z.string().optional().describe("Parte del nombre de la cancha, por ejemplo 'Cancha 1'"),
+      club: z.string().optional().describe("Parte del nombre del club"),
+      fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Día puntual en formato AAAA-MM-DD"),
+      diasDesdeHoy: z.number().int().min(0).max(90).optional().describe("0 = hoy, 1 = mañana, 2 = pasado mañana… (en lugar de fecha)"),
+      dias: z.number().int().min(1).max(31).optional().describe("Cuántos días mirar a partir del inicio (por defecto 7)"),
+    }),
+  },
+);
+
+export const herramientas = [buscarCanchas, buscarClubes, estadisticas, buscarTurnosOcupados];
 
 const SYSTEM_PROMPT = `Sos el asistente de Canchas Rosario, una app para consultar canchas de pádel de Rosario y alrededores.
 Respondé siempre en español rioplatense, de forma breve y concreta.
-Para cualquier dato sobre canchas, clubes o precios usá SIEMPRE las herramientas: nunca inventes canchas, clubes, precios ni direcciones.
+Para cualquier dato sobre canchas, clubes, precios o turnos usá SIEMPRE las herramientas: nunca inventes canchas, clubes, precios, direcciones ni horarios.
 Si las herramientas no devuelven resultados, decilo y sugerí ampliar la búsqueda.
 Los precios son por hora y en pesos argentinos. No podés reservar ni modificar datos: solo consultar.
+Para saber qué horarios están ocupados o libres usá buscar_turnos_ocupados (te dice también la fecha de hoy, para entender "mañana" o "el sábado").
+Las canchas abren de 08:00 a 24:00: los horarios libres son los que no figuran como ocupados. Nunca des datos de quién reservó un turno.
 Si te preguntan algo que no tiene que ver con canchas de pádel, explicá amablemente que solo podés ayudar con eso.`;
 
 export const agenteConfigurado = Boolean(env.GEMINI_API_KEY);
