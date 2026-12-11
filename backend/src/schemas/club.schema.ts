@@ -1,14 +1,11 @@
 import { z } from "zod";
-import { imagenUrl, paginacion } from "./common.js";
+import { imagenUrl, paginacion, telefono } from "./common.js";
 
 export const createClubSchema = z
   .object({
     nombre: z.string({ error: "El nombre es obligatorio" }).trim().min(3, "El nombre debe tener al menos 3 caracteres").max(80),
     direccion: z.string({ error: "La dirección es obligatoria" }).trim().min(5, "La dirección debe tener al menos 5 caracteres").max(120),
-    telefono: z
-      .string({ error: "El teléfono es obligatorio" })
-      .trim()
-      .regex(/^[0-9+()\s-]{6,20}$/, "El teléfono solo puede tener números, espacios, +, - y paréntesis (6 a 20 caracteres)"),
+    telefono,
     fechaApertura: z.coerce
       .date({ error: "La fecha de apertura no es válida" })
       .refine((d) => d.getTime() <= Date.now(), "La fecha de apertura no puede ser futura"),
